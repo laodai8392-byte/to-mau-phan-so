@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Bé Tập Tô Màu Phân Số</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        svg path { cursor: pointer; transition: 0.2s; }
+    </style>
+</head>
+
+<body class="bg-sky-50 min-h-screen flex items-center justify-center">
+
+<div class="bg-white p-8 rounded-3xl shadow-xl w-full max-w-xl text-center space-y-6">
+
+    <h1 class="text-3xl font-black text-blue-700">
+        BÉ TẬP TÔ MÀU PHÂN SỐ
+    </h1>
+
+    <!-- PHÂN SỐ -->
+    <div class="flex justify-center">
+        <div class="border-4 border-blue-500 rounded-2xl w-24 h-32 flex flex-col justify-center items-center bg-blue-50">
+            <div id="num" class="text-5xl font-black border-b-4 border-blue-600 w-full text-center">1</div>
+            <div id="den" class="text-5xl font-black">7</div>
+        </div>
+    </div>
+
+    <p class="text-lg font-bold text-slate-600">
+        👉 Hãy tô <span class="text-blue-600">đúng số phần</span> của hình tròn
+    </p>
+
+    <!-- HÌNH TRÒN -->
+    <div class="flex justify-center">
+        <svg id="circle" width="240" height="240" viewBox="0 0 200 200"></svg>
+    </div>
+
+    <!-- NÚT -->
+    <div id="controls"></div>
+
+</div>
+
+<script>
+/* ===== DANH SÁCH PHÂN SỐ ===== */
+const FRACTIONS = [
+    { num: 1, den: 7 },
+    { num: 1, den: 9 },
+    { num: 1, den: 4 },
+    { num: 1, den: 8 }
+];
+
+function shuffle(arr) {
+    return arr.sort(() => Math.random() - 0.5);
+}
+
+let questions = shuffle([...FRACTIONS]);
+let index = 0;
+let selected = [];
+
+/* ===== VẼ HÌNH QUẠT ===== */
+function createSlice(cx, cy, r, start, end) {
+    const x1 = cx + r * Math.cos(start);
+    const y1 = cy + r * Math.sin(start);
+    const x2 = cx + r * Math.cos(end);
+    const y2 = cy + r * Math.sin(end);
+    const largeArc = end - start > Math.PI ? 1 : 0;
+
+    return `
+        M ${cx} ${cy}
+        L ${x1} ${y1}
+        A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}
+        Z
+    `;
+}
+
+/* ===== LOAD CÂU ===== */
+function loadQuestion() {
+    const f = questions[index];
+    document.getElementById("num").innerText = f.num;
+    document.getElementById("den").innerText = f.den;
+
+    selected = new Array(f.den).fill(false);
+    const svg = document.getElementById("circle");
+    svg.innerHTML = "";
+
+    const cx = 100, cy = 100, r = 90;
+    const step = (2 * Math.PI) / f.den;
+
+    for (let i = 0; i < f.den; i++) {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", createSlice(cx, cy, r, i * step, (i + 1) * step));
+        path.setAttribute("fill", "white");
+        path.setAttribute("stroke", "#2563eb");
+        path.setAttribute("stroke-width", "2");
+
+        path.onclick = () => toggleSlice(i, path);
+        svg.appendChild(path);
+    }
+
+    renderControls("check");
+}
+
+/* ===== CHỌN / BỎ CHỌN ===== */
+function toggleSlice(i, el) {
+    selected[i] = !selected[i];
+    el.setAttribute("fill", selected[i] ? "#facc15" : "white");
+}
+
+/* ===== KIỂM TRA ===== */
+function checkAnswer() {
+    const f = questions[index];
+    const count = selected.filter(x => x).length;
+
+    if (count === f.num) {
+        renderControls("correct");
+    } else {
+        renderControls("wrong");
+    }
+}
+
+/* ===== CÂU TIẾP ===== */
+function nextQuestion() {
+    index++;
+    if (index >= questions.length) {
+        questions = shuffle([...FRACTIONS]);
+        index = 0;
+    }
+    loadQuestion();
+}
+
+/* ===== NÚT ===== */
+function renderControls(type) {
+    const c = document.getElementById("controls");
+    c.innerHTML = "";
+
+    if (type === "check") {
+        c.innerHTML = `
+            <button onclick="checkAnswer()"
+                class="w-full bg-green-500 hover:bg-green-600 text-white font-black py-4 rounded-2xl text-xl">
+                KIỂM TRA
+            </button>`;
+    }
+
+    if (type === "correct") {
+        c.innerHTML = `
+            <div class="text-green-600 font-black text-2xl mb-4">🎉 ĐÚNG RỒI!</div>
+            <button onclick="nextQuestion()"
+                class="w-full bg-blue-500 hover:bg-blue-600 text-white font-black py-4 rounded-2xl text-xl">
+                CÂU TIẾP
+            </button>`;
+    }
+
+    if (type === "wrong") {
+        c.innerHTML = `
+            <div class="text-red-600 font-black text-xl mb-4">❌ CHƯA ĐÚNG, THỬ LẠI NHÉ!</div>
+            <button onclick="loadQuestion()"
+                class="w-full bg-orange-500 hover:bg-orange-600 text-white font-black py-4 rounded-2xl text-xl">
+                TÔ LẠI
+            </button>`;
+    }
+}
+
+/* ===== KHỞI TẠO ===== */
+loadQuestion();
+</script>
+
+</body>
+</html>
